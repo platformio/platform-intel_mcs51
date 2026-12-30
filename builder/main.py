@@ -13,7 +13,7 @@
 # limitations under the License.
 
 import sys
-from os.path import join
+from os.path import isdir, join
 
 from SCons.Script import ARGUMENTS, AlwaysBuild, Default, DefaultEnvironment
 
@@ -96,6 +96,18 @@ env.Append(
         "--out-fmt-ihx",
     ],
 )
+
+# SDCC's built-in headers are not in GCC's toolchain directory layout.
+# Only expose them to IDE metadata; keep normal compile flags untouched.
+if env.IsIntegrationDump():
+    sdcc_dir = platform.get_package_dir("toolchain-sdcc")
+    if sdcc_dir:
+        for root in (
+            join(sdcc_dir, "include"),
+            join(sdcc_dir, "share", "sdcc", "include"),
+        ):
+            target_inc = join(root, board_config.get("build.cpu"))
+            env.AppendUnique(CPPPATH=[p for p in (target_inc, root) if isdir(p)])
 
 if int(ARGUMENTS.get("PIOVERBOSE", 0)):
     env.Prepend(UPLOADERFLAGS=["-v"])
